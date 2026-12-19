@@ -44,6 +44,7 @@ Supports [AltSerialGraphicLCD](http://www.jasspa.com/serialGLCD.html) (since GEM
   * [GEMCallbackData](#gemcallbackdata)
   * [GEMPreviewCallbackData](#gempreviewcallbackdata)
   * [GEMAppearance](#gemappearance)
+  * [GEMSprite](#gemsprite)
   * [GEMContext](#gemcontext)
 * [Floating-point variables](#floating-point-variables)
 * [Advanced Mode](#advanced-mode)
@@ -921,7 +922,7 @@ Primary class of the library. Responsible for general appearance of the menu, co
 AltSerialGraphicLCD version:
 
 ```cpp
-GEM menu(glcd[, menuPointerType[, menuItemsPerScreen[, menuItemHeight[, menuPageScreenTopOffset[, menuValuesLeftOffset]]]]]);
+GEM menu(glcd[, menuPointerType[, menuItemsPerScreen[, menuItemHeight[, menuPageScreenTopOffset[, menuValuesLeftOffset[, sprites]]]]]]);
 // or
 GEM menu(glcd[, appearance]);
 ```
@@ -929,7 +930,7 @@ GEM menu(glcd[, appearance]);
 U8g2 version:
 
 ```cpp
-GEM_u8g2 menu(u8g2[, menuPointerType[, menuItemsPerScreen[, menuItemHeight[, menuPageScreenTopOffset[, menuValuesLeftOffset]]]]]);
+GEM_u8g2 menu(u8g2[, menuPointerType[, menuItemsPerScreen[, menuItemHeight[, menuPageScreenTopOffset[, menuValuesLeftOffset[, sprites]]]]]]);
 // or
 GEM_u8g2 menu(u8g2[, appearance]);
 ```
@@ -937,7 +938,7 @@ GEM_u8g2 menu(u8g2[, appearance]);
 Adafruit GFX version:
 
 ```cpp
-GEM_adafruit_gfx menu(tft[, menuPointerType[, menuItemsPerScreen[, menuItemHeight[, menuPageScreenTopOffset[, menuValuesLeftOffset]]]]]);
+GEM_adafruit_gfx menu(tft[, menuPointerType[, menuItemsPerScreen[, menuItemHeight[, menuPageScreenTopOffset[, menuValuesLeftOffset[, sprites]]]]]]);
 // or
 GEM_adafruit_gfx menu(tft[, appearance]);
 ```
@@ -987,6 +988,11 @@ GEM_adafruit_gfx menu(tft[, appearance]);
   *Default*: `86`  
   Offset from the left of the screen to the value of variable associated with the menu item (effectively the space left for the title of the menu item to be printed on screen). Default value is suitable for 128x64 screen with other parameters at their default values; 86 - recommended value for 128x64 screen.
 
+* **sprites** [*optional*]  
+  *Type*: `void*`  
+  *Default*: `nullptr`  
+  Pointer to an array of custom sprites (icons associated with different menu items). If set to `nullptr`, default sprites are used. Default sprites are stored in [sprites/sprites-glcd-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-glcd-default.h), [sprites/sprites-u8g2-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-u8g2-default.h) and [sprites/sprites-adafruit-gfx-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-adafruit-gfx-default.h) source files that ship with the library. Array of custom sprites always should have exactly 7 icons (or 6 in case of AltSerialGraphicLCD version of GEM) in a specific order determined by values of `GEM_ICON_` macro constants (see Constants section of the [GEM class](#gem-gem_u8g2-gem_adafruit_gfx) documentation).
+
 * **appearance** [*optional*]  
   *Type*: `GEMAppearance`  
   Object of type `GEMAppearance` that holds values of appearance settings that define how menu is rendered on screen. Essentially allows to pass appearance as a single object instead of specifying each option as a separate argument.
@@ -996,15 +1002,15 @@ GEM_adafruit_gfx menu(tft[, appearance]);
 Calls to `GEM`, `GEM_u8g2` or `GEM_adafruit_gfx` constructors `GEM(glcd)`, `GEM_u8g2(u8g2)`, `GEM_adafruit_gfx(tft)` without specifying additional custom parameters are equivalent to the following calls:
 
 ```cpp
-GEM menu(glcd, /* menuPointerType= */ GEM_POINTER_ROW, /* menuItemsPerScreen= */ 5, /* menuItemHeight= */ 10, /* menuPageScreenTopOffset= */ 10, /* menuValuesLeftOffset= */ 86);
+GEM menu(glcd, /* menuPointerType= */ GEM_POINTER_ROW, /* menuItemsPerScreen= */ 5, /* menuItemHeight= */ 10, /* menuPageScreenTopOffset= */ 10, /* menuValuesLeftOffset= */ 86, /* sprites= */ nullptr);
 ```
 
 ```cpp
-GEM_u8g2 menu(u8g2, /* menuPointerType= */ GEM_POINTER_ROW, /* menuItemsPerScreen= */ 5, /* menuItemHeight= */ 10, /* menuPageScreenTopOffset= */ 10, /* menuValuesLeftOffset= */ 86);
+GEM_u8g2 menu(u8g2, /* menuPointerType= */ GEM_POINTER_ROW, /* menuItemsPerScreen= */ 5, /* menuItemHeight= */ 10, /* menuPageScreenTopOffset= */ 10, /* menuValuesLeftOffset= */ 86, /* sprites= */ nullptr);
 ```
 
 ```cpp
-GEM_adafruit_gfx menu(tft, /* menuPointerType= */ GEM_POINTER_ROW, /* menuItemsPerScreen= */ 5, /* menuItemHeight= */ 10, /* menuPageScreenTopOffset= */ 10, /* menuValuesLeftOffset= */ 86);
+GEM_adafruit_gfx menu(tft, /* menuPointerType= */ GEM_POINTER_ROW, /* menuItemsPerScreen= */ 5, /* menuItemHeight= */ 10, /* menuPageScreenTopOffset= */ 10, /* menuValuesLeftOffset= */ 86, /* sprites= */ nullptr);
 ```
 
 > [!IMPORTANT]
@@ -1059,6 +1065,16 @@ For more details on customization see corresponding section of the [wiki](https:
     *Value*: `u8g2_font_tom_thumb_4x6_tr` 
   
   Alias for the default small font version used to print titles of menu pages (and menu items when big font won't fit). Submitted as a default value to `GEM_adafruit_gfx::setFontSmall()` method.
+
+* **GEM_FLOAT_PREC**  
+  *Type*: macro `#define GEM_FLOAT_PREC 6`  
+  *Value*: `6`  
+  Alias for default precision of the `float` variables (the number of digits after the decimal sign as required internally by [`dtostrf()`](http://www.nongnu.org/avr-libc/user-manual/group__avr__stdlib.html#ga060c998e77fb5fc0d3168b3ce8771d42) during conversion to `char*` string).
+
+* **GEM_DOUBLE_PREC**  
+  *Type*: macro `#define GEM_DOUBLE_PREC 6`  
+  *Value*: `6`  
+  Alias for default precision of the `double` variables (the number of digits after the decimal sign as required internally by [`dtostrf()`](http://www.nongnu.org/avr-libc/user-manual/group__avr__stdlib.html#ga060c998e77fb5fc0d3168b3ce8771d42) during conversion to `char*` string).
 
 * **GEM_FONT_SMALL_CYR**  `GEM_u8g2 version only`  
   *Type*: macro `#define GEM_FONT_SMALL_CYR u8g2_font_4x6_t_cyrillic`  
@@ -1135,6 +1151,41 @@ For more details on customization see corresponding section of the [wiki](https:
   *Value*: `true`  
   Alias for loop modifier of selects and range spinners. Submitted as **loop** setting to `GEMSelect` and `GEMSpinner` constructors.
 
+* **GEM_ICON_ARROW_RIGHT**  
+  *Type*: macro `#define GEM_ICON_ARROW_RIGHT 0`  
+  *Value*: `0`  
+  Alias for sprite used to draw right arrow icon for menu item that represents link to another menu page (`GEM_ITEM_LINK`).
+
+* **GEM_ICON_ARROW_LEFT**  
+  *Type*: macro `#define GEM_ICON_ARROW_LEFT 1`  
+  *Value*: `1`  
+  Alias for sprite used to draw left arrow icon for menu item that represents back button that links to parent level menu page (`GEM_ITEM_BACK`).
+
+* **GEM_ICON_ARROW_BTN**  
+  *Type*: macro `#define GEM_ICON_ARROW_BTN 2`  
+  *Value*: `2`  
+  Alias for sprite used to draw arrow icon for menu item that represents button (`GEM_ITEM_BUTTON`).
+
+* **GEM_ICON_CHECKBOX_UNCHECKED**  
+  *Type*: macro `#define GEM_ICON_CHECKBOX_UNCHECKED 3`  
+  *Value*: `3`  
+  Alias for sprite used to draw unchecked checkbox icon for menu item that is associated with boolean variable (`GEM_ITEM_VAL`, `GEM_VAL_BOOL`).
+
+* **GEM_ICON_CHECKBOX_CHECKED**  
+  *Type*: macro `#define GEM_ICON_CHECKBOX_CHECKED 4`  
+  *Value*: `4`  
+  Alias for sprite used to draw checked checkbox icon for menu item that is associated with boolean variable (`GEM_ITEM_VAL`, `GEM_VAL_BOOL`).
+
+* **GEM_ICON_SELECT_ARROWS**  
+  *Type*: macro `#define GEM_ICON_SELECT_ARROWS 5`  
+  *Value*: `5`  
+  Alias for sprite used to draw up/down arrows icon for menu item that represents option select (`GEM_ITEM_VAL`, `GEM_VAL_SELECT`).
+
+* **GEM_ICON_SPINNER_ARROWS**  
+  *Type*: macro `#define GEM_ICON_SPINNER_ARROWS 6`  
+  *Value*: `6`  
+  Alias for sprite used to draw up/down arrows icon for menu item that represents spinner (`GEM_ITEM_VAL`, `GEM_VAL_SPINNER`). Note, that AltSerialGraphicLCD version of GEM has `GEM_ICON_SELECT_ARROWS` associated with spinners as well as option selects due to limited space available for storage of custom sprites in RAM of the SparkFun Graphic LCD Serial Backpack.
+
 #### Methods
 
 * *GEM&* **setAppearance(** _GEMAppearance_ appearance **)**  
@@ -1145,6 +1196,14 @@ For more details on customization see corresponding section of the [wiki](https:
 * *GEMAppearance** **getCurrentAppearance()**  
   *Returns*: `GEMAppearance*`  
   Get appearance (as a pointer to [`GEMAppearance`](#gemappearance) object) applied to current menu page (or general if menu page has none of its own).
+
+* *byte* **getMenuItemTitleLength()**  
+  *Returns*: `byte`  
+  Get length available for menu item title to fit on screen without cropping.
+
+* *byte* **getMenuItemValueLength()**  
+  *Returns*: `byte`  
+  Get length available for menu item value to fit on screen without cropping.
 
 * *GEM&* **setSplash(** _const uint8_t PROGMEM_ *sprite **)**  `AltSerialGraphicLCD version`  
   *Accepts*: `_const uint8_t PROGMEM_ *`  
@@ -1166,6 +1225,11 @@ For more details on customization see corresponding section of the [wiki](https:
   > A contiguous block of bits, where each `1` bit sets the corresponding pixel to 'color', while each `0` bit is skipped.
 
   Bitmap must be presented as a byte array and located in program memory using the PROGMEM directive, width and height of the bitmap must be supplied as a first and second argument to the function respectively. Should be called before `GEM_adafruit_gfx::init()`. See [Bitmaps](https://learn.adafruit.com/adafruit-gfx-graphics-library/graphics-primitives#bitmaps-2002806-39) section of Adafruit GFX documentation for more details and [image2cpp](http://javl.github.io/image2cpp/) webtool for online bitmap conversion. For more details on splash customization and example refer to corresponding section of the [wiki](https://github.com/Spirik/GEM/wiki).
+
+* *GEM&* **setSplash(** _GEMSprite_ splash **)**  
+  *Accepts*: `GEMSprite`  
+  *Returns*: `GEM&`, or `GEM_u8g2&`, or `GEM_adafruit_gfx&`  
+  Set custom sprite (prsented as a [GEMSprite](#gemsprite) object) displayed as the splash screen when GEM is being initialized. Should be called before `init()`.
 
 * *GEM&* **setSplashDelay(** _uint16_t_ value **)**  
   *Accepts*: `uint16_t`  
@@ -1286,6 +1350,37 @@ For more details on customization see corresponding section of the [wiki](https:
 * *GEM&* **removeDrawMenuCallback()**  
   *Returns*: `GEM&`, or `GEM_u8g2&`, or `GEM_adafruit_gfx&`  
   Disable callback that was called at the end of `drawMenu()`.
+
+* *GEM&* **setDrawSpriteCallback(** _bool_ (\*drawSpriteCallback)(_uint8_t_ x, _uint8_t_ y, _byte_ spriteId, _uint8_t_ mode, _GEMItem*_ menuItem) **)**  `AltSerialGraphicLCD version`  
+  *Accepts*: `pointer to function`  
+  *Returns*: `GEM&`  
+  Specify callback function that will be called at the start of `drawSprite()`. Potentially can be used to skip drawing of a certain icon (if `false` is returned from the callback function) and/or draw a custom icon for a specific menu item in place of a default one (however note, that size and offsets reserved on the screen for the icon will remain the same as for original icon). Callback function should expect the following arguments to be passed to it when it is executed:  
+    * `x`, `y` - coordinates the sprite is expected to be drawn at;  
+    * `spritedId` - alias of the icon being drawn (see Constants section of the [GEM class](#gem-gem_u8g2-gem_adafruit_gfx) documentation);
+    * `mode` - drawing mode passed internally to the AltSerialGraphicLCD `drawSprite()` method: when set to `GLCD_MODE_NORMAL` the sprite
+is drawn on the screenn as-is, when set to `GLCD_MODE_REVERSE` the sprite is inverted first; 
+    * `menuItem` - pointer to `GEMItem` object for which sprite is being drawn.
+
+* *GEM_u8g2&* **setDrawSpriteCallback(** _bool_ (\*drawSpriteCallback)(_u8g2_uint_t_ x, _u8g2_uint_t_ y, _byte_ spriteId, _GEMItem*_ menuItem) **)**  `U8g2 version`  
+  *Accepts*: `pointer to function`  
+  *Returns*: `GEM_u8g2&`  
+  Specify callback function that will be called at the start of `drawSprite()`. Potentially can be used to skip drawing of a certain icon (if `false` is returned from the callback function) and/or draw a custom icon for a specific menu item in place of a default one (however note, that size and offsets reserved on the screen for the icon will remain the same as for original icon). Callback function should expect the following arguments to be passed to it when it is executed:  
+    * `x`, `y` - coordinates the sprite is expected to be drawn at;  
+    * `spritedId` - alias of the icon being drawn (see Constants section of the [GEM_u8g2 class](#gem-gem_u8g2-gem_adafruit_gfx) documentation);
+    * `menuItem` - pointer to `GEMItem` object for which sprite is being drawn.
+
+* *GEM_adafruit_gfx&* **setDrawSpriteCallback(** _bool_ (\*drawSpriteCallback)(_int16_t_ x, _int16_t_ y, _byte_ spriteId, _uint16_t_ color, _GEMItem*_ menuItem) **)**  `Adafruit GFX version`  
+  *Accepts*: `pointer to function`  
+  *Returns*: `GEM_adafruit_gfx&`  
+  Specify callback function that will be called at the start of `drawSprite()`. Potentially can be used to skip drawing of a certain icon (if `false` is returned from the callback function) and/or draw a custom icon for a specific menu item in place of a default one (however note, that size and offsets reserved on the screen for the icon will remain the same as for original icon). Callback function should expect the following arguments to be passed to it when it is executed:  
+    * `x`, `y` - coordinates the sprite is expected to be drawn at;  
+    * `spritedId` - alias of the icon being drawn (see Constants section of the [GEM_adafruit_gfx class](#gem-gem_u8g2-gem_adafruit_gfx) documentation);
+    * `color` - color of the sprite being drawn (refer to Adafruit documentation for detailed description of a format);
+    * `menuItem` - pointer to `GEMItem` object for which sprite is being drawn.
+
+* *GEM&* **removeDrawSpriteCallback()**  
+  *Returns*: `GEM&`, or `GEM_u8g2&`, or `GEM_adafruit_gfx&`  
+  Disable callback that was called at the start of `drawSprite()`.
 
 * *bool* **isEditMode()**  
   *Returns*: `bool`  
@@ -1693,7 +1788,7 @@ GEMItem menuItemButton(title, buttonAction[, callbackVal[, readonly]]);
   *Returns*: `GEMCallbackData`  
   Get [`GEMCallbackData`](#gemcallbackdata) struct associated with menu item. It contains pointer to menu item and optionally user-defined value.
 
-* *GEMItem&* **setPreviewCallback(** _void_ (*previewCallbackAction_)(GEMPreviewCallbackData)**)**  
+* *GEMItem&* **setPreviewCallback(** _void_ (*previewCallbackAction_)(_GEMPreviewCallbackData_ previewData)**)**  
   *Returns*: `GEMItem&`  
   Specify preview callback function that will be called in edit mode when intermediate values of associated variable is changed. Callback function should expect argument of type [`GEMPreviewCallbackData`](#gempreviewcallbackdata) to be passed to it when it is executed.
 
@@ -1788,7 +1883,7 @@ GEMItem menuItemButton(title, buttonAction[, callbackVal[, readonly]]);
 List of values available for option select. Supplied to `GEMItem` constructor. Object of class `GEMSelect` defines as follows:
 
 ```cpp
-GEMSelect mySelect(length, optionsArray[, loop]);
+GEMSelect mySelect(length, optionsArray[, loop[, produceOptionNameByIndexCallback]]);
 ```
 
 * **length**  
@@ -1804,6 +1899,11 @@ GEMSelect mySelect(length, optionsArray[, loop]);
   *Values*: `GEM_LOOP` (alias for `true`), `false`  
   *Default*: `false`  
   Sets loop mode for select which defines whether iteration over options should be looped.
+
+* **produceOptionNameByIndexCallback** [*optional*]  
+  *Type*: `pointer to function`  
+  *Default*: `nullptr`  
+  Pointer to callback function that will be called before option name is printed on the screen. See description of `setProduceOptionNameByIndexCallback()` method below for details.
 
 Example of use:
 
@@ -1833,6 +1933,50 @@ GEMSelect mySelect(3, (SelectOptionInt[]){{"Opt 1", 10}, {"Opt 2", -12}, {"Opt 3
 * *bool* **getLoop()**  
   *Returns*: `bool`  
   Get loop state of the select: `true` when looping is enabled, `false` otherwise.
+
+* *byte* **getType()**  
+  *Returns*: `byte` (*Values*: `GEM_VAL_INTEGER`, `GEM_VAL_BYTE`, `GEM_VAL_CHAR`, `GEM_VAL_FLOAT`, `GEM_VAL_DOUBLE`)  
+  Get type of variable this select is suitable for.
+
+* *byte* **getLength()**  
+  *Returns*: `byte`  
+  Get total number of available options (options array length).
+
+* *void** **getOptions()**  
+  *Returns*: `void*`  
+  Get pointer to an array of the available options. Type of the array is either `SelectOptionInt`, or `SelectOptionByte`, or `SelectOptionFloat`, or `SelectOptionDouble`, or `SelectOptionChar` depending on the kind of data options are selected from. See the following section for definition of these custom types.
+
+* *GEMSelect&* **setOptions(** _void*_ options **)**  
+  *Accepts*: `void*` (pointer to array of type either `SelectOptionInt`, or `SelectOptionByte`, or `SelectOptionFloat`, or `SelectOptionDouble`, or `SelectOptionChar`)  
+  *Returns*: `GEMSelect&`  
+  Explicitly set array of the available options. Overrides optons array set in constructor. Type of the array is either `SelectOptionInt`, or `SelectOptionByte`, or `SelectOptionFloat`, or `SelectOptionDouble`, or `SelectOptionChar` depending on the kind of data options are selected from. See the following section for definition of these custom types.
+
+* *int* **getSelectedOptionNum(** _void*_ variable **)**  
+  *Accepts*: `void*`  
+  *Returns*: `int`  
+  Get selected option index for supplied variable (make sure that variable value is compatible with the available options).
+
+* *const char** **getSelectedOptionName(** _void*_ variable **)**  
+  *Accepts*: `void*`  
+  *Returns*: `const char*`  
+  Get selected option name for supplied variable (make sure that variable value is compatible with available options).
+
+* *const char** **getOptionNameByIndex(** _int_ index **)**  
+  *Accepts*: `int`  
+  *Returns*: `const char*`  
+  Get option name by its index.
+
+* *GEMSelect&* **setProduceOptionNameByIndexCallback(** _const char*_ (\*produceOptionNameByIndexCallback)(_GEMSelect*_ pSelect, _int_ index, _GEMItem*_ menuItem) **)**  
+  *Accepts*: `pointer to function`  
+  *Returns*: `GEMSelect&`  
+  Specify callback function that will be called before option name is printed on the screen. Potentially can be used to override option name being printed (by returning new option name as `char*` string from a callback), e.g. to form it dynamically based on index of an option. If `void` is returned from the callback function, default option name is printed. Callback function should expect the following arguments to be passed to it when it is executed:  
+    * `pSelect` - pointer to `GEMselect` object this callback is attached to;  
+    * `index` - index of an option that is about to be printed on screen;  
+    * `menuItem` - pointer to corresponding `GEMItem` object.
+
+* *GEMSelect&* **removeProduceOptionNameByIndexCallback()**  
+ *Returns*: `GEMSelect&`  
+  Disable callback that was called before option name is printed on the screen.
 
 
 ----------
@@ -1929,7 +2073,7 @@ Spinner is similar to option select, but instead of specifying available options
 `GEMSpinner` represents range of values available for incremental spinner. Supplied to `GEMItem` constructor. Object of class `GEMSpinner` defines as follows:
 
 ```cpp
-GEMSpinner mySpinner(boundaries[, loop]);
+GEMSpinner mySpinner(boundaries[, loop[, produceOptionNameByIndexCallback]]);
 ```
 
 * **boundaries**  
@@ -1941,6 +2085,11 @@ GEMSpinner mySpinner(boundaries[, loop]);
   *Values*: `GEM_LOOP` (alias for `true`), `false`  
   *Default*: `false`  
   Sets loop mode for spinner which defines whether iteration over options should be looped.
+
+* **produceOptionNameByIndexCallback** [*optional*]  
+  *Type*: `pointer to function`  
+  *Default*: `nullptr`  
+  Pointer to callback function that will be called before option name (spinner option value) is printed on the screen. See description of `setProduceOptionNameByIndexCallback()` method below for details.
 
 Example of use:
 
@@ -1988,10 +2137,40 @@ build_flags =
   *Returns*: `bool`  
   Get loop state of the spinner: `true` when looping is enabled, `false` otherwise.
 
+* *byte* **getType()**  
+  *Returns*: `byte` (*Values*: `GEM_VAL_INTEGER`, `GEM_VAL_BYTE`, `GEM_VAL_FLOAT`, `GEM_VAL_DOUBLE`)  
+  Get type of variable this spinner is suitable for.
+
+* *int* **getLength()**  
+  *Returns*: `int`  
+  Get total number of available options.
+
+* *int* **getSelectedOptionNum(** _void*_ variable **)**  
+  *Accepts*: `void*`  
+  *Returns*: `int`  
+  Get selected option index for supplied variable (make sure that variable value is compatible with range of a spinner). If value is not suitable for this spinner (either not within range or can't be reached with boundaries and step of this spinner), `-1` is returned.
+
 * *GEMSpinnerValue* **getOptionNameByIndex(** _void*_ variable, _int_ index **)**  
   *Accepts*: `void*`, `int`  
   *Returns*: `GEMSpinnerValue`  
   Get option by supplying pointer to a variable and its **index**. Returned value is of type [`GEMSpinnerValue`](#gemspinnervalue).
+
+* *void* **optionNameToCharBuffer(** _GEMSpinnerValue&_ value, _char*_ stringBuffer[, _int_ valuePrecision = GEM_FLOAT_PREC]  **)**  
+  *Accepts*: `GEMSpinnerValue&`, `char*`, `int`  
+  Copy option name (derived from supplied `value` object of type [`GEMSpinnerValue`](#gemspinnervalue)) to provided buffer `stringBuffer` of type `char*` with optional precision (the number of digits after the decimal sign as required by [`dtostrf()`](http://www.nongnu.org/avr-libc/user-manual/group__avr__stdlib.html#ga060c998e77fb5fc0d3168b3ce8771d42) to convert `float` and `double` variables to `char*` string) `valuePrecision` specified as an `int` number. Default value of `valuePrecision` is set to `GEM_FLOAT_PREC` (i.e. `6`).
+
+* *GEMSpinner&* **setProduceOptionNameByIndexCallback(** _const char*_ (\*produceOptionNameByIndexCallback)(_GEMSpinner*_ pSpinner, _int_ index, _GEMItem*_ menuItem) **)**  
+  *Accepts*: `pointer to function`  
+  *Returns*: `GEMSpinner&`  
+  Specify callback function that will be called before option name (spinner option value) is printed on the screen. Potentially can be used to override option name being printed (by returning new option name as `char*` string from a callback), e.g. to form it dynamically based on index of an option. If `void` is returned from the callback function, default option name (spinner option value) is printed. Callback function should expect the following arguments to be passed to it when it is executed:  
+    * `pSpinner` - pointer to `GEMSpinner` object this callback is attached to;  
+    * `index` - index of an option that is about to be printed on screen;  
+    * `menuItem` - pointer to corresponding `GEMItem` object.
+
+* *GEMSpinner&* **removeProduceOptionNameByIndexCallback()**  
+ *Returns*: `GEMSpinner&`  
+  Disable callback that was called before option name is printed on the screen.
+
 
 ----------
 
@@ -2355,7 +2534,7 @@ Data structure that holds values of appearance settings that define how menu is 
 Object of type `GEMAppearance` defines as follows:
 
 ```cpp
-GEMAppearance appearanceGeneral = {menuPointerType, menuItemsPerScreen, menuItemHeight, menuPageScreenTopOffset, menuValuesLeftOffset}
+GEMAppearance appearanceGeneral = {menuPointerType, menuItemsPerScreen, menuItemHeight, menuPageScreenTopOffset, menuValuesLeftOffset, sprites}
 ```
 
 * **menuPointerType**  
@@ -2383,6 +2562,11 @@ GEMAppearance appearanceGeneral = {menuPointerType, menuItemsPerScreen, menuItem
   *Units*: dots  
   Offset from the left of the screen to the value of the associated with menu item variable (effectively the space left for the title of the menu item to be printed on screen). Suitable for 128x64 screen with other variables at their default values; 86 - recommended value for 128x64 screen.
 
+* **sprites**  
+  *Type*: `void*`  
+  *Default*: `nullptr`  
+  Pointer to an array of custom sprites (icons associated with different menu items). If set to `nullptr`, default sprites are used. Default sprites are stored in [sprites/sprites-glcd-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-glcd-default.h), [sprites/sprites-u8g2-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-u8g2-default.h) and [sprites/sprites-adafruit-gfx-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-adafruit-gfx-default.h) source files that ship with the library. Array of custom sprites always should have exactly 7 icons (or 6 in case of AltSerialGraphicLCD version of GEM) in a specific order determined by values of `GEM_ICON_` macro constants (see Constants section of the [GEM class](#gem-gem_u8g2-gem_adafruit_gfx) documentation).
+
 Basic example of use:
 
 ```cpp
@@ -2406,7 +2590,7 @@ void setupMenu() {
 }
 ```
 
-Alternatively:
+However this way of initialization may lead to a compilation error in some environments (notably AVR and SAMD architectures in Arduino IDE). So the following alternative way of initialization can be used instead:
 
 ```cpp
 // Create empty GEMAppearance object (its values can be populated later in sketch).
@@ -2443,6 +2627,77 @@ void setupMenu() {
 Passing `GEMAppearance` object to `GEMPage::setAppearance()` method as a pointer allows to change appearance of the _individual menu page_ dynamically by changing values stored in object (and making sure that `menu.drawMenu();` is called afterwards) without need for additional call to `GEMPage::setAppearance()`. In contrast, to change _general appearance_ of the menu (and not individual page) `menu.setAppearance(appearanceGeneral);` method should be called with new or updated `GEMAppearance` object supplied as an argument (and `menu.drawMenu();` should be called afterwards as well).
 
 For more details about appearance customization see corresponding section of the [wiki](https://github.com/Spirik/GEM/wiki).
+
+
+----------
+
+
+### GEMSprite
+
+Data structure that represents sprite (icon). Default sprites of the UI elements are stored in [sprites/sprites-glcd-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-glcd-default.h), [sprites/sprites-u8g2-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-u8g2-default.h) and [sprites/sprites-adafruit-gfx-default.h](https://github.com/Spirik/GEM/blob/master/src/sprites/sprites-adafruit-gfx-default.h) source files that ship with the library. Splash screen logo (displayed when GEM is being initialized) can also be presented as a `GEMSprite` object.
+
+Object of type `GEMSprite` defines as follows:
+
+```cpp
+GEMSprite customSprite = {width, height, image}
+```
+
+* **width**  
+  *Type*: `byte`  
+  Width of an icon.
+
+* **height**  
+  *Type*: `byte`  
+  Height of an icon.
+
+* **image**  
+  *Type*: `const uint8_t *`  
+  Pointer to an image (usually an array in a format supported by current graphics library).
+
+Format of data `image` points to is determined by graphics library used to draw menu. Refer to corresponding documentation of said libraries for details.
+
+#### AltSerialGraphicLCD library (`GEM`)
+
+Example of an icon in a bitmap format supported by AltSerialGraphicLCD library:
+
+```cpp
+#define arrowRight_width  6
+#define arrowRight_height 8
+static const uint8_t arrowRight_bits [] PROGMEM = {
+  arrowRight_width, arrowRight_height,
+  0,0,62,28,8,0
+};
+
+const GEMSprite arrowRight = {arrowRight_width, arrowRight_height, arrowRight_bits};
+```
+
+#### U8g2 library (`GEM_u8g2`)
+
+Example of an icon in XBM format supported by U8g2 library:
+
+```cpp
+#define arrowRight_width  6
+#define arrowRight_height 8
+static const unsigned char arrowRight_bits [] U8X8_PROGMEM = {
+  0xc0,0xc4,0xcc,0xdc,0xcc,0xc4,0xc0,0xc0
+};
+
+const GEMSprite arrowRight = {arrowRight_width, arrowRight_height, arrowRight_bits};
+```
+
+#### Adafruit GFX library (`GEM_adafruit_gfx`)
+
+Example of an icon in a bitmap format supported by Adafruit GFX library:
+
+```cpp
+#define arrowRight_width  6
+#define arrowRight_height 8
+static const uint8_t arrowRight_bits [] PROGMEM = {
+  0x00, 0x20, 0x30, 0x38, 0x30, 0x20, 0x00, 0x00
+};
+
+const GEMSprite arrowRight = {arrowRight_width, arrowRight_height, arrowRight_bits};
+```
 
 
 ----------
@@ -2536,7 +2791,7 @@ Floating-point variables
 -----------
 The [`float`](https://www.arduino.cc/reference/en/language/variables/data-types/float/) data type has only 6-7 decimal digits of precision ("[mantissa](https://en.wikipedia.org/wiki/Scientific_notation)"). For AVR based Arduino boards (like UNO R3) [`double`](https://www.arduino.cc/reference/en/language/variables/data-types/double/) data type has basically the same precision, being only 32 bit wide (the same as `float`). On some other boards (like SAMD boards, e.g. with M0 chips) double is actually a 64 bit number, so it has more precision (up to 15 digits).
 
-Internally in GEM, [`dtostrf()`](http://www.nongnu.org/avr-libc/user-manual/group__avr__stdlib.html#ga060c998e77fb5fc0d3168b3ce8771d42) and [`atof()`](http://www.cplusplus.com/reference/cstdlib/atof/) are used to convert floating-point number to and from a string. Support for `dtostrf()` comes with `stdlib.h` for AVR, and hence available out of the box for AVR-based boards. While it is possible to use [`sprintf()`](http://www.cplusplus.com/reference/cstdio/sprintf/) for some other boards (like SAMD), `dtostrf()` is used for them instead as well, for consistency through explicit inclusion of `avr/dtostrf.h`. See [this thread](https://github.com/plotly/arduino-api/issues/38#issuecomment-108987647) for some more details on `dtostrf()` support across different boards.
+Internally in GEM, [`dtostrf()`](http://www.nongnu.org/avr-libc/user-manual/group__avr__stdlib.html#ga060c998e77fb5fc0d3168b3ce8771d42) and [`atof()`](http://www.cplusplus.com/reference/cstdlib/atof/) are used to convert floating-point number to and from a string. Support for `dtostrf()` comes with `stdlib.h` for AVR, and hence available out of the box for AVR-based boards. While it is possible to use [`sprintf()`](http://www.cplusplus.com/reference/cstdio/sprintf/) for some other boards (like SAMD), `dtostrf()` is used for them instead as well, for consistency through explicit inclusion of `avr/dtostrf.h`. See [this thread](https://web.archive.org/web/20210124003259/https://github.com/plotly/arduino-api/issues/38#issuecomment-108987647) for some more details on `dtostrf()` support across different boards.
 
 Default precision (the number of digits **after** the decimal sign, in terms of `dtostrf()`) is set to 6, but can be individually set for each editable menu item using `GEMItem::setPrecision()` method.
 

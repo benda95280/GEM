@@ -214,12 +214,12 @@ GEMItem menuItemLinkManage("Manage", menuPageManage); // Create menu item linked
 GEMItem menuItemLinkSettings("Settings", menuPageSettings); // Create menu item linked to Settings menu page
 
 // Create GEMAppearance objects
-GEMAppearance appearanceGeneral = { /* menuPointerType= */ menuPointer, /* menuItemsPerScreen= */ GEM_ITEMS_COUNT_AUTO, /* menuItemHeight= */ 10, /* menuPageScreenTopOffset= */ 10, /* menuValuesLeftOffset= */ 86};
-GEMAppearance appearanceList = appearanceGeneral;
-GEMAppearance appearanceAdd = appearanceGeneral;
+GEMAppearance appearanceGeneral;
+GEMAppearance appearanceList;
+GEMAppearance appearanceAdd;
 
 // Create menu object of class GEM. Supply its constructor with reference to glcd object we created earlier
-GEM menu(glcd, appearanceGeneral);
+GEM menu(glcd);
 
 void setup() {
   // Pin modes
@@ -261,12 +261,24 @@ void setup() {
 }
 
 void setupMenu() {
+  // Populate GEMAppearance object with general values (that will be used for every menu page if not overridden)
+  appearanceGeneral.menuPointerType = menuPointer;
+  appearanceGeneral.menuItemsPerScreen = GEM_ITEMS_COUNT_AUTO;
+  appearanceGeneral.menuItemHeight = 10;
+  appearanceGeneral.menuPageScreenTopOffset = 10;
+  appearanceGeneral.menuValuesLeftOffset = 86;
+
+  // Set appearanceGeneral as a general appearance of the menu
+  menu.setAppearance(appearanceGeneral);
+
   // Add menu items to menu page
   menuPageMain
     .addMenuItem(menuItemLinkList)
     .addMenuItem(menuItemLinkManage)
     .addMenuItem(menuItemLinkSettings);
 
+  // Customize appearance of List menu page
+  appearanceList = appearanceGeneral;
   appearanceList.menuValuesLeftOffset = 118;
 
   // Add menu items to List menu page
@@ -277,6 +289,8 @@ void setupMenu() {
   // Turn on adjusted order of ASCII characters when editing title
   menuItemTitle.setAdjustedASCIIOrder();
   
+  // Customize appearance of Add menu page
+  appearanceAdd = appearanceGeneral;
   appearanceAdd.menuValuesLeftOffset = 46;
   
   // Add menu items to Add menu page
@@ -303,83 +317,90 @@ void setupMenu() {
   menuItemButtonAdd.hide();
 }
 
-// loop() is primarily used to manage rotary encoder operation,
-// with six push-buttons instead it is much shorter
+byte detectEncoder() {
+  byte btn = GEM_KEY_NONE;
+
+  chanB = digitalRead(channelB); // Reading Channel B signal beforehand to account for possible delays due to polling nature of KeyDetector algorithm
+  // Detect key press using KeyDetector library
+  // and pass pressed button to menu
+  myKeyDetector.detect();
+
+  switch (myKeyDetector.trigger) {
+    case KEY_A:
+      // Signal from Channel A of encoder was detected
+      if (chanB == LOW) {
+        // If channel B is low then the knob was rotated CCW
+        if (myKeyDetector.current == KEY_C) {
+          // If push-button was pressed at that time, then treat this action as GEM_KEY_LEFT,...
+          btn = GEM_KEY_LEFT;
+          // Button was in a pressed state during rotation of the knob, acting as a modifier to rotation action
+          secondaryPressed = true;
+        } else {
+          // ...or GEM_KEY_UP otherwise
+          btn = GEM_KEY_UP;
+        }
+      } else {
+        // If channel B is high then the knob was rotated CW
+        if (myKeyDetector.current == KEY_C) {
+          // If push-button was pressed at that time, then treat this action as GEM_KEY_RIGHT,...
+          btn = GEM_KEY_RIGHT;
+          // Button was in a pressed state during rotation of the knob, acting as a modifier to rotation action
+          secondaryPressed = true;
+        } else {
+          // ...or GEM_KEY_DOWN otherwise
+          btn = GEM_KEY_DOWN;
+        }
+      }
+      break;
+    case KEY_C:
+      // Button was pressed
+      // Save current time as a time of the key press event
+      keyPressTime = now;
+      break;
+  }
+  switch (myKeyDetector.triggerRelease) {
+    case KEY_C:
+      // Button was released
+      if (!secondaryPressed) {
+        // If button was not used as a modifier to rotation action...
+        if (now <= keyPressTime + keyPressDelay) {
+          // ...and if not enough time passed since keyPressTime,
+          // treat key that was pressed as Ok button
+          btn = GEM_KEY_OK;
+        }
+      }
+      secondaryPressed = false;
+      cancelPressed = false;
+      break;
+  }
+  // After keyPressDelay passed since keyPressTime
+  if (now > keyPressTime + keyPressDelay) {
+    switch (myKeyDetector.current) {
+      case KEY_C:
+        if (!secondaryPressed && !cancelPressed) {
+          // If button was not used as a modifier to rotation action, and Cancel action was not triggered yet
+          // Treat key that was pressed as Cancel button
+          btn = GEM_KEY_CANCEL;
+          cancelPressed = true;
+        }
+        break;
+    }
+  }
+  return btn;
+}
+
+// loop() is primarily used to manage rotary encoder operation
 void loop() {
   // Get current time to use later on
   now = millis();
 
   // If menu is ready to accept button press...
   if (menu.readyForKey()) {
-    chanB = digitalRead(channelB); // Reading Channel B signal beforehand to account for possible delays due to polling nature of KeyDetector algorithm
-    // ...detect key press using KeyDetector library
-    // and pass pressed button to menu
-    myKeyDetector.detect();
-
     // Calculate RAM each loop iteration
     calculateFreeRam();
-  
-    switch (myKeyDetector.trigger) {
-      case KEY_A:
-        // Signal from Channel A of encoder was detected
-        if (chanB == LOW) {
-          // If channel B is low then the knob was rotated CCW
-          if (myKeyDetector.current == KEY_C) {
-            // If push-button was pressed at that time, then treat this action as GEM_KEY_LEFT,...
-            menu.registerKeyPress(GEM_KEY_LEFT);
-            // Button was in a pressed state during rotation of the knob, acting as a modifier to rotation action
-            secondaryPressed = true;
-          } else {
-            // ...or GEM_KEY_UP otherwise
-            menu.registerKeyPress(GEM_KEY_UP);
-          }
-        } else {
-          // If channel B is high then the knob was rotated CW
-          if (myKeyDetector.current == KEY_C) {
-            // If push-button was pressed at that time, then treat this action as GEM_KEY_RIGHT,...
-            menu.registerKeyPress(GEM_KEY_RIGHT);
-            // Button was in a pressed state during rotation of the knob, acting as a modifier to rotation action
-            secondaryPressed = true;
-          } else {
-            // ...or GEM_KEY_DOWN otherwise
-            menu.registerKeyPress(GEM_KEY_DOWN);
-          }
-        }
-        break;
-      case KEY_C:
-        // Button was pressed
-        // Save current time as a time of the key press event
-        keyPressTime = now;
-        break;
-    }
-    switch (myKeyDetector.triggerRelease) {
-      case KEY_C:
-        // Button was released
-        if (!secondaryPressed) {
-          // If button was not used as a modifier to rotation action...
-          if (now <= keyPressTime + keyPressDelay) {
-            // ...and if not enough time passed since keyPressTime,
-            // treat key that was pressed as Ok button
-            menu.registerKeyPress(GEM_KEY_OK);
-          }
-        }
-        secondaryPressed = false;
-        cancelPressed = false;
-        break;
-    }
-    // After keyPressDelay passed since keyPressTime
-    if (now > keyPressTime + keyPressDelay) {
-      switch (myKeyDetector.current) {
-        case KEY_C:
-          if (!secondaryPressed && !cancelPressed) {
-            // If button was not used as a modifier to rotation action, and Cancel action was not triggered yet
-            // Treat key that was pressed as Cancel button
-            menu.registerKeyPress(GEM_KEY_CANCEL);
-            cancelPressed = true;
-          }
-          break;
-      }
-    }
+
+    byte key = detectEncoder();
+    menu.registerKeyPress(key);
   }
 }
 
